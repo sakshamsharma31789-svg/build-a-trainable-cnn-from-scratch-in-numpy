@@ -120,8 +120,28 @@ def output_spatial_size(input_size, kernel, stride, padding):
     
     pass
 
-# Step 15 - im2col (not yet solved)
-# TODO: implement
+# Step 15 - im2col
+def im2col(images, kernel_h, kernel_w, stride, padding):
+    N, C, H, W = images.shape
+    padded = pad_2d(images, padding)
+
+    # Compute output spatial dimensions
+    out_h = output_spatial_size(H, kernel_h, stride, padding)
+    out_w = output_spatial_size(W, kernel_w, stride, padding)
+
+    # Allocate the 6D intermediate buffer: (N, C, kernel_h, kernel_w, out_h, out_w)
+    col = np.zeros((N, C, kernel_h, kernel_w, out_h, out_w), dtype=images.dtype)
+
+    # Fill the buffer by slicing strided grids for each (y, x) offset in the kernel
+    for y in range(kernel_h):
+        y_max = y + stride * out_h
+        for x in range(kernel_w):
+            x_max = x + stride * out_w
+            col[:, :, y, x, :, :] = padded[:, :, y:y_max:stride, x:x_max:stride]
+
+    # Reorder axes to (N, out_h, out_w, C, kernel_h, kernel_w) and flatten to 2D
+    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N * out_h * out_w, -1)
+    return col
 
 # Step 16 - col2im (not yet solved)
 # TODO: implement
